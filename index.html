@@ -35,7 +35,7 @@
 
   /* маленькая точка: её центр = точка, куда придётся клик (кончик курсора) */
   #cursor {
-    position:absolute; left:0; top:0; width:4px; height:4px; margin:-2px 0 0 -2px;
+    position:absolute; left:0; top:0; width:8px; height:8px; margin:-4px 0 0 -4px;
     border-radius:50%; background:#f22; border:1px solid #fff; box-sizing:border-box;
     pointer-events:none; display:none; will-change:transform;
   }
@@ -47,108 +47,92 @@
            background:rgba(30,30,34,.85); color:#ddd; border:1px solid #3a3a42; z-index:5;
            font:18px/32px sans-serif; text-align:center; }
   #kbBtn.open { background:#2e7d32; }
-  #kbPanel { display:none; position:absolute; left:0; right:0; z-index:6; box-sizing:border-box;
-             bottom:calc(clamp(64px, 15vh, 110px) + env(safe-area-inset-bottom, 0px));
-             background:#0b0b0d; border-top:1px solid #26262b; padding:6px; }
-  #kbPanel.open { display:block; }
-  .kbRow { display:flex; gap:4px; margin-bottom:4px; }
-  .kbRow:last-child { margin-bottom:0; }
-  .kbRow button { flex:1 1 0; min-width:0; height:38px; padding:0; border:0; border-radius:7px;
-                  background:#1e1e23; color:#e6e6e6; font:13px sans-serif; }
-  .kbRow button.on { background:#2e7d32; }
-  .kbRow button:active { background:#34343b; }
-  #kbTabs { display:flex; gap:4px; margin-bottom:6px; }
-  #kbTabs button { flex:1 1 0; height:32px; padding:0; border:0; border-radius:7px;
-                   background:#141418; color:#8d8d98; font:13px sans-serif; }
-  #kbTabs button.sel { background:#2a2a31; color:#fff; }
-  .kbPage { display:none; }
-  .kbPage.open { display:block; }
-  .kbRow button.lat { background:#1565c0; }
-  #kbFnRows { display:none; }
-  #kbFnRows.open { display:block; }
-  #kbInput { position:absolute; left:-9999px; top:0; width:1px; height:1px; opacity:0; }
+
+    #kbPanel {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        z-index: 6;
+        box-sizing: border-box;
+        bottom: calc(clamp(64px, 15vh, 110px) + env(safe-area-inset-bottom, 0px));
+        background: #0b0b0d;
+        border-top: 1px solid #26262b;
+        padding: 4px;
+    }
+
+        #kbPanel.open {
+            display: block;
+        }
+
+    .kbRow {
+        display: flex;
+        gap: 3px;
+        margin-bottom: 3px;
+    }
+
+        .kbRow button {
+            min-width: 0;
+            height: 32px;
+            padding: 0;
+            border: 0;
+            border-radius: 6px;
+            background: #1e1e23;
+            color: #e6e6e6;
+            font: 11px sans-serif;
+        }
+
+            .kbRow button.on {
+                background: #2e7d32;
+            }
+
+            .kbRow button.lat {
+                background: #1565c0;
+            }
+
+            .kbRow button:active {
+                background: #34343b;
+            }
+
+    #kbText {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 32px;
+        box-sizing: border-box;
+        border: 0;
+        border-radius: 6px;
+        background: #1e1e23;
+        color: #fff;
+        padding: 0 8px;
+        font: 16px sans-serif;
+        -webkit-user-select: text;
+        user-select: text;
+    }
+
+    #kbSend {
+        flex: 0 0 70px;
+    }
 </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="pad">
-    <canvas id="screen"></canvas>
-  </div>
-  <div id="bar">
-    <div id="btnL" class="tp"></div>
-    <div id="wheel" class="tp">
-      <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
-      <div class="grip"></div>
-      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    <div id="wrap">
+        <div id="pad">
+            <canvas id="screen"></canvas>
+        </div>
+        <div id="bar">
+            <div id="btnL" class="tp"></div>
+            <div id="wheel" class="tp">
+                <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg>
+                <div class="grip"></div>
+                <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+            </div>
+            <div id="btnR" class="tp"></div>
+        </div>
+        <div id="cursor"></div>
+        <div id="kbBtn">&#9000;</div>
+        <div id="kbPanel"></div>
+        <div id="status">подключение...</div>
     </div>
-    <div id="btnR" class="tp"></div>
-  </div>
-  <div id="cursor"></div>
-  <div id="kbBtn">&#9000;</div>
-  <input id="kbInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
-         spellcheck="false" inputmode="text" enterkeyhint="send">
-  <div id="kbPanel">
-    <div id="kbTabs">
-      <button id="tabSpecial" class="sel">Спецклавиши</button><button id="tabHold">Зажим</button>
-    </div>
-    <div class="kbPage open" id="kbPageSpecial">
-    <div id="kbFnRows">
-      <div class="kbRow">
-        <button data-k="f1">F1</button><button data-k="f2">F2</button><button data-k="f3">F3</button>
-        <button data-k="f4">F4</button><button data-k="f5">F5</button><button data-k="f6">F6</button>
-      </div>
-      <div class="kbRow">
-        <button data-k="f7">F7</button><button data-k="f8">F8</button><button data-k="f9">F9</button>
-        <button data-k="f10">F10</button><button data-k="f11">F11</button><button data-k="f12">F12</button>
-      </div>
-    </div>
-    <div class="kbRow">
-      <button data-k="esc">Esc</button><button data-k="tab">Tab</button>
-      <button data-m="ctrl">Ctrl</button><button data-m="alt">Alt</button>
-      <button data-m="shift">Shift</button><button data-m="win">Win</button>
-      <button id="kbText">Aa</button>
-    </div>
-    <div class="kbRow">
-      <button data-k="backspace" data-rep="1">&#9003;</button><button data-k="delete" data-rep="1">Del</button>
-      <button data-k="home">Home</button><button data-k="end">End</button>
-      <button data-k="pageup" data-rep="1">PgUp</button><button data-k="pagedown" data-rep="1">PgDn</button>
-    </div>
-    <div class="kbRow">
-      <button data-k="left" data-rep="1">&larr;</button><button data-k="down" data-rep="1">&darr;</button>
-      <button data-k="up" data-rep="1">&uarr;</button><button data-k="right" data-rep="1">&rarr;</button>
-      <button data-k="enter">Enter</button><button data-k="space" data-rep="1">Space</button>
-    </div>
-    <div class="kbRow">
-      <button data-combo="ctrl+c">Copy</button><button data-combo="ctrl+v">Paste</button>
-      <button data-combo="ctrl+x">Cut</button><button data-combo="ctrl+z">Undo</button>
-      <button data-combo="ctrl+a">All</button><button data-combo="alt+tab">Alt+Tab</button>
-      <button id="kbFnBtn">Fn</button>
-    </div>
-    </div>
-    <div class="kbPage" id="kbPageHold">
-      <div class="kbRow">
-        <button data-h="ctrl">Ctrl</button><button data-h="alt">Alt</button>
-        <button data-h="shift">Shift</button><button data-h="win">Win</button>
-        <button id="kbLock">Фикс</button>
-      </div>
-      <div class="kbRow">
-        <button data-h="tab" data-rep="1">Tab</button><button data-h="esc">Esc</button>
-        <button data-h="enter">Enter</button><button data-h="space" data-rep="1">Space</button>
-        <button data-h="delete" data-rep="1">Del</button><button data-h="f4">F4</button>
-      </div>
-      <div class="kbRow">
-        <button data-h="left" data-rep="1">&larr;</button><button data-h="down" data-rep="1">&darr;</button>
-        <button data-h="up" data-rep="1">&uarr;</button><button data-h="right" data-rep="1">&rarr;</button>
-        <button data-h="home">Home</button><button data-h="end">End</button>
-      </div>
-      <div class="kbRow">
-        <button data-h="a">A</button><button data-h="c">C</button><button data-h="v">V</button>
-        <button data-h="x">X</button><button data-h="z">Z</button><button data-h="y">Y</button>
-      </div>
-    </div>
-  </div>
-  <div id="status">подключение...</div>
-</div>
 
 <script>
 const tg = window.Telegram?.WebApp;
@@ -170,9 +154,9 @@ const statusEl  = document.getElementById("status");
 
 let screenOk = false, ctrlOk = false;
 let sentCount = 0, lastSent = "", ctrlInfo = "", touchCount = 0, fpsText = "";
+
 function updateStatus() {
-  statusEl.textContent =
-    `экран: ${screenOk ? "OK" : "—"} | fps: ${fpsText}`;
+    statusEl.textContent = `экран: ${screenOk ? "OK" : "—"} | fps: ${fpsText}`;
 }
 
 if (!WS_URL || !TOKEN) {
@@ -193,7 +177,7 @@ if (!WS_URL || !TOKEN) {
   let latestFrame = null, needDraw = false;
   let recvFrames = 0, recvBytes = 0, decodedFrames = 0, drawnFrames = 0, droppedFrames = 0;
   let gotKeys = 0, codecStr = "";
-  const FRAME_US = 1000000 / 60;
+  let FRAME_US = 1000000 / 60;
   const MAX_DECODE_QUEUE = 4;   // декодер отстаёт сильнее -> пропускаем кадры до ближайшего keyframe
 
   // Строка кодека "avc1.PPCCLL" берём из SPS (NAL type 7) первого keyframe
@@ -314,11 +298,12 @@ if (!WS_URL || !TOKEN) {
     if (ctrlWs && (ctrlWs.readyState === WebSocket.OPEN || ctrlWs.readyState === WebSocket.CONNECTING)) return;
     const ws = new WebSocket(`${CTRL_URL}?token=${encodeURIComponent(TOKEN)}`);
     ctrlWs = ws;
-    ws.onopen = () => {
-      if (ctrlWs !== ws) return;
-      ctrlOk = true; lastCtrlRx = performance.now(); updateStatus();
-      while (queue.length) ws.send(queue.shift());
-    };
+      ws.onopen = () => {
+          if (ctrlWs !== ws) return;
+          ctrlOk = true; lastCtrlRx = performance.now(); updateStatus();
+          kbOnReconnect();
+          while (queue.length) ws.send(queue.shift());
+      };
     ws.onmessage = () => { lastCtrlRx = performance.now(); };   // pong от сервера
     ws.onclose = (ev) => {
       if (ctrlWs !== ws) return;          // это уже устаревший сокет
@@ -528,176 +513,101 @@ if (!WS_URL || !TOKEN) {
     if (!document.hidden) reviveCtrl(true);
   });
   tg?.onEvent?.("viewportChanged", onEnvChange);
- const kbBtn = document.getElementById("kbBtn");
-  const kbPanel = document.getElementById("kbPanel");
-  const kbIn = document.getElementById("kbInput");
-  const kbTextBtn = document.getElementById("kbText");
-  const stickyMods = new Set();
-  let textMode = false, composing = false;
+    const kbBtn = document.getElementById("kbBtn");
+    const kbPanel = document.getElementById("kbPanel");
+    const MODS = ["ctrl", "alt", "shift", "win"];
+    const LATCH_MS = 300;   // тап короче = защёлка, дольше = держится пока палец на кнопке
+    // [подпись, имя клавиши, ширина]
+    const L = (s) => s.split("").map((c) => [c.toUpperCase(), c, 1]);
+    const KB = [
+        [["Esc", "esc", 1.3], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => ["F" + n, "f" + n, 1]), ["PrtSc", "prtsc", 1.3], ["Del", "delete", 1.2]],
+        [["`", "backtick", 1], ...L("1234567890"), ["-", "minus", 1], ["=", "equal", 1], ["⌫", "backspace", 1.8]],
+        [["Tab", "tab", 1.5], ...L("qwertyuiop"), ["[", "lbracket", 1], ["]", "rbracket", 1], ["\\", "backslash", 1.3]],
+        [["Caps", "capslock", 1.8], ...L("asdfghjkl"), [";", "semicolon", 1], ["'", "quote", 1], ["Enter", "enter", 2.2]],
+        [["Shift", "shift", 2.4], ...L("zxcvbnm"), [",", "comma", 1], [".", "period", 1], ["/", "slash", 1], ["↑", "up", 1.2]],
+        [["Ctrl", "ctrl", 1.4], ["Win", "win", 1.4], ["Alt", "alt", 1.4], ["Space", "space", 5], ["←", "left", 1.2], ["↓", "down", 1.2], ["→", "right", 1.2]],
+        [["Home", "home", 1], ["End", "end", 1], ["PgUp", "pageup", 1], ["PgDn", "pagedown", 1], ["Ins", "insert", 1], ["Menu", "menu", 1]],
+    ];
+    const modState = {};   // имя -> { down, latched, t0, btn }
 
-  function clearMods() {
-    stickyMods.clear();
-    kbPanel.querySelectorAll("[data-m]").forEach((b) => b.classList.remove("on"));
-  }
-  function sendKey(key, extraMods) {
-    const mods = Array.from(new Set([...stickyMods, ...(extraMods || [])]));
-    send({ type: "key", key, mods });
-    clearMods();
-  }
-  function sendText(s) {
-    if (!s) return;
-    // с зажатым Ctrl/Alt/Win одиночная буква = сочетание клавиш (Ctrl + c), а не набор текста
-    if (stickyMods.size && s.length === 1 && /^[a-z0-9]$/i.test(s)) { sendKey(s.toLowerCase()); return; }
-    send({ type: "text", s });
-  }
-  function resetKbInput() {
-    kbIn.value = " ";                                  // пробел-заглушка, чтобы Backspace всегда было что удалять
-    try { kbIn.setSelectionRange(1, 1); } catch (e) {}
-  }
-  function setTextMode(on) {
-    textMode = on;
-    kbTextBtn.classList.toggle("on", on);
-    if (on) { resetKbInput(); kbIn.focus({ preventScroll: true }); } else kbIn.blur();
-  }
-
-  function fireBtn(b) {
-    if (b.dataset.m) {
-      const m = b.dataset.m;
-      if (stickyMods.has(m)) { stickyMods.delete(m); b.classList.remove("on"); }
-      else { stickyMods.add(m); b.classList.add("on"); }
-    } else if (b.dataset.k) {
-      sendKey(b.dataset.k);
-    } else if (b.dataset.combo) {
-      const p = b.dataset.combo.split("+");
-      sendKey(p.pop(), p);
-    } else if (b.id === "kbText") {
-      setTextMode(!textMode);
-      return;
-    } else if (b.id === "kbFnBtn") {
-      document.getElementById("kbFnRows").classList.toggle("open");
-      b.classList.toggle("on");
+    kbPanel.innerHTML = `<div class="kbRow"><input id="kbText" type="text" autocomplete="off" autocorrect="off"
+      autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Текст"><button id="kbSend">Отправить</button></div>`;
+    for (const row of KB) {
+        const r = document.createElement("div");
+        r.className = "kbRow";
+        for (const [label, key, w] of row) {
+            const b = document.createElement("button");
+            b.textContent = label; b.dataset.k = key; b.style.flex = `${w} 1 0`;
+            r.appendChild(b);
+            MODS.includes(key) ? bindMod(b, key) : bindKey(b, key);
+        }
+        kbPanel.appendChild(r);
     }
-    if (textMode) kbIn.focus({ preventScroll: true });   // не даём клавиатуре телефона закрыться
-  }
 
-  kbPanel.querySelectorAll("#kbPageSpecial button").forEach((b) => {
-    let t1 = null, t2 = null;
-    const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
-    b.addEventListener("mousedown", (e) => e.preventDefault());   // не отбирать фокус у поля ввода
-    b.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      fireBtn(b);
-      if (b.dataset.rep) t1 = setTimeout(() => { t2 = setInterval(() => fireBtn(b), 55); }, 380);   // удержание = повтор
-      if (navigator.vibrate) navigator.vibrate(6);
-    });
-    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, stop));
-  });
-
-  // ---------- Вкладки панели: «Спецклавиши» / «Зажим» ----------
-  const tabBtns = { special: document.getElementById("tabSpecial"), hold: document.getElementById("tabHold") };
-  const pages   = { special: document.getElementById("kbPageSpecial"), hold: document.getElementById("kbPageHold") };
-  function showTab(name) {
-    for (const k in pages) {
-      pages[k].classList.toggle("open", k === name);
-      tabBtns[k].classList.toggle("sel", k === name);
+    function bindKey(b, key) {
+        let t1 = null, t2 = null;
+        const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; b.classList.remove("on"); };
+        b.addEventListener("mousedown", (e) => e.preventDefault());
+        b.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            send({ type: "key", key });
+            b.classList.add("on");
+            t1 = setTimeout(() => { t2 = setInterval(() => send({ type: "key", key }), 55); }, 380);   // удержание = повтор
+            if (navigator.vibrate) navigator.vibrate(6);
+        });
+        ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, stop));
     }
-  }
-  for (const k in tabBtns) {
-    tabBtns[k].addEventListener("mousedown", (e) => e.preventDefault());
-    tabBtns[k].addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      showTab(k);
-      if (textMode) kbIn.focus({ preventScroll: true });
-    });
-  }
 
-  // ---------- Вкладка «Зажим»: кнопка повторяет палец ----------
-  // Тап = одно нажатие. Держишь палец = клавиша зажата на ПК, пока не отпустишь (пальцев может быть несколько:
-  // одним держишь Alt, другим тыкаешь Tab). «Фикс»: тап по Ctrl/Alt/Shift/Win защёлкивает клавишу (синяя)
-  // до следующего тапа по ней.
-  const MOD_KEYS = ["ctrl", "alt", "shift", "win"];
-  const holdBtns = Array.from(document.querySelectorAll("#kbPageHold [data-h]"));
-  const lockBtn = document.getElementById("kbLock");
-  let lockMode = false;
-  lockBtn.addEventListener("mousedown", (e) => e.preventDefault());
-  lockBtn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    lockMode = !lockMode;
-    lockBtn.classList.toggle("on", lockMode);
-  });
-
-  function releaseHold() { holdBtns.forEach((b) => b._release && b._release()); }
-  releasers.push(releaseHold);   // поворот экрана / сворачивание: ничего не должно остаться зажатым
-
-  holdBtns.forEach((b) => {
-    const key = b.dataset.h;
-    let down = false, latched = false, t1 = null, t2 = null;
-    function up() {
-      clearTimeout(t1); clearInterval(t2); t1 = t2 = null;
-      if (down || latched) send({ type: "keyup", key });
-      down = latched = false;
-      b.classList.remove("on", "lat");
+    function bindMod(b, key) {
+        const s = modState[key] = { down: false, latched: false, t0: 0, btn: b };
+        b.addEventListener("mousedown", (e) => e.preventDefault());
+        b.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            try { b.setPointerCapture(e.pointerId); } catch (err) { }
+            if (s.latched) { modUp(key); return; }      // второй тап отпускает
+            if (s.down) return;
+            s.down = true; s.t0 = performance.now();
+            b.classList.add("on");
+            send({ type: "keydown", key });
+            if (navigator.vibrate) navigator.vibrate(6);
+        });
+        const end = () => {
+            if (!s.down || s.latched) return;
+            if (performance.now() - s.t0 < LATCH_MS) { s.latched = true; b.classList.replace("on", "lat"); }   // тап = защёлка
+            else modUp(key);                                                                                    // удержание = отпустить
+        };
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => b.addEventListener(ev, end));
     }
-    b._release = up;
-    b.addEventListener("mousedown", (e) => e.preventDefault());
-    b.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      try { b.setPointerCapture(e.pointerId); } catch (err) {}
-      if (latched) { up(); return; }            // тап по защёлкнутой клавише отпускает её
-      if (down) return;
-      send({ type: "keydown", key });
-      down = true;
-      if (lockMode && MOD_KEYS.includes(key)) {
-        latched = true;
-        b.classList.add("lat");
-      } else {
-        b.classList.add("on");
-        if (b.dataset.rep) t1 = setTimeout(() => {      // удержание стрелок/Tab = автоповтор
-          t2 = setInterval(() => send({ type: "keydown", key }), 55);
-        }, 380);
-      }
-      if (navigator.vibrate) navigator.vibrate(6);
-      if (textMode) kbIn.focus({ preventScroll: true });
+
+    function modUp(key) {
+        const s = modState[key];
+        if (s.down || s.latched) send({ type: "keyup", key });
+        s.down = s.latched = false;
+        s.btn.classList.remove("on", "lat");
+    }
+    function releaseHeldMods() { for (const k of MODS) if (modState[k].down && !modState[k].latched) modUp(k); }
+    function releaseAllMods() { for (const k of MODS) modUp(k); }
+    function kbOnReconnect() {   // сервер сбросил все клавиши при разрыве канала: сбрасываем и вид кнопок
+        for (const k of MODS) { const s = modState[k]; s.down = s.latched = false; s.btn.classList.remove("on", "lat"); }
+    }
+    releasers.push(releaseHeldMods);   // поворот экрана / сворачивание: зажатые пальцем отпускаются, защёлкнутые остаются
+
+    // Поле ввода текста
+    const kbText = document.getElementById("kbText");
+    function sendFieldText() {
+        if (!kbText.value) return;
+        send({ type: "text", s: kbText.value });
+        kbText.value = "";
+    }
+    document.getElementById("kbSend").addEventListener("click", sendFieldText);
+    kbText.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); sendFieldText(); } });
+
+    kbBtn.addEventListener("click", () => {
+        const open = !kbPanel.classList.contains("open");
+        kbPanel.classList.toggle("open", open);
+        kbBtn.classList.toggle("open", open);
+        if (!open) { releaseAllMods(); kbText.blur(); }
     });
-    const end = () => { if (down && !latched) up(); };
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => b.addEventListener(ev, end));
-  });
-
-  kbBtn.addEventListener("click", () => {
-    const open = !kbPanel.classList.contains("open");
-    kbPanel.classList.toggle("open", open);
-    kbBtn.classList.toggle("open", open);
-    if (!open) { clearMods(); setTextMode(false); releaseHold(); }
-  });
-
-  // Текст с клавиатуры телефона. Обычные символы и Backspace перехватываем и шлём сразу;
-  // слова, набираемые через автодополнение (composition), уходят целиком, когда слово подтверждено.
-  kbIn.addEventListener("compositionstart", () => { composing = true; });
-  kbIn.addEventListener("compositionend", (e) => {
-    composing = false;
-    sendText(e.data);
-    resetKbInput();
-  });
-  kbIn.addEventListener("beforeinput", (e) => {
-    if (composing || e.isComposing) return;
-    const t = e.inputType;
-    if (t === "insertText" && e.data) sendText(e.data);
-    else if (t === "insertLineBreak" || t === "insertParagraph") sendKey("enter");
-    else if (t === "deleteContentBackward") sendKey("backspace");
-    else if (t === "deleteContentForward") sendKey("delete");
-    e.preventDefault();                                // значение поля не меняется: заглушка остаётся на месте
-  });
-  kbIn.addEventListener("keydown", (e) => {            // физическая клавиатура и Enter
-    const map = { Enter: "enter", Backspace: "backspace", Delete: "delete", Escape: "esc", Tab: "tab",
-                  ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
-    const k = map[e.key];
-    if (k) { e.preventDefault(); sendKey(k); }
-  });
-  kbIn.addEventListener("blur", () => {                // пользователь закрыл клавиатуру телефона
-    setTimeout(() => {
-      if (textMode && document.activeElement !== kbIn) { textMode = false; kbTextBtn.classList.remove("on"); }
-    }, 250);
-  });
 
   document.addEventListener("contextmenu", (e) => e.preventDefault());
 }
