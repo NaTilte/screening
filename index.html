@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Remote Control</title>
     <style>
         html, body {
@@ -273,11 +273,25 @@ if (!WS_URL || !TOKEN) {
             statusEl.textContent = "ошибка: в этом браузере нет WebCodecs (VideoDecoder)";
           }
 
-          const screenWs = new WebSocket(`${WS_URL}?token=${encodeURIComponent(TOKEN)}`);
-          screenWs.binaryType = "arraybuffer";
-          screenWs.onopen  = () => { screenOk = true;  updateStatus(); };
-          screenWs.onclose = () => { screenOk = false; updateStatus(); };
-          screenWs.onerror = () => { statusEl.textContent = "экран: ошибка соединения"; };
+          let screenWs = null, screenTimer = null;
+          function connectScreen() {
+            clearTimeout(screenTimer);
+            if (screenWs && (screenWs.readyState === WebSocket.OPEN || screenWs.readyState === WebSocket.CONNECTING)) return;
+            const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(TOKEN)}`);
+            screenWs = ws;
+            ws.binaryType = "arraybuffer";
+            ws.onopen    = () => { if (screenWs !== ws) return; screenOk = true; resetDecoder(); updateStatus(); };
+            ws.onclose   = () => { if (screenWs !== ws) return; screenOk = false; updateStatus(); screenTimer = setTimeout(connectScreen, 1500); };
+            ws.onerror   = () => { if (screenWs === ws) statusEl.textContent = "экран: ошибка соединения"; };
+            ws.onmessage = onScreenMessage;
+          }
+          // выбросить текущий (возможно "полуживой") сокет и подключиться заново
+          function reviveScreen() {
+            const old = screenWs; screenWs = null; screenOk = false; updateStatus();
+            try { if (old) old.close(); } catch (e) {}
+            connectScreen();
+          }
+          connectScreen();
 
           let decoder = null, needKey = true, chunkTs = 0, lastError = "";
           let latestFrame = null, needDraw = false;
@@ -317,7 +331,7 @@ if (!WS_URL || !TOKEN) {
           // Позиция курсора: с сервера (настоящая мышь ПК) или локальная (только что отправили мы)
           let serverCursor = null, localCursor = null, localUntil = 0;
 
-          screenWs.onmessage = (ev) => {
+          function onScreenMessage(ev) {
             if (typeof ev.data === "string") {
               try {
                 const d = JSON.parse(ev.data);
@@ -350,7 +364,7 @@ if (!WS_URL || !TOKEN) {
               decoder.decode(new EncodedVideoChunk({ type: key ? "key" : "delta", timestamp: chunkTs, data }));
               chunkTs += FRAME_US;
             } catch (e) { lastError = String(e && e.message || e); resetDecoder(); }
-          };
+          }
 
           // Где на экране устройства лежит картинка (object-fit:contain даёт чёрные поля)
           function layout() {
@@ -616,7 +630,7 @@ if (!WS_URL || !TOKEN) {
           window.addEventListener("pagehide", resetInput);
           document.addEventListener("visibilitychange", () => {
             resetInput();
-            if (!document.hidden) reviveCtrl(true);
+            if (!document.hidden) { reviveCtrl(true); reviveScreen(); }
           });
           tg?.onEvent?.("viewportChanged", onEnvChange);
             const kbBtn = document.getElementById("kbBtn");
